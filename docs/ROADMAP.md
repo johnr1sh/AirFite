@@ -60,7 +60,7 @@ Updated: 2026-11-29
 ## Milestone 3 — Safe agent editing
 - [ ] Planner/executor/reviewer cycle with bounded iterations
 - [x] Read-only, bounded single-file patch proposals with unique whole-line anchors, stale-source rejection, source and proposed-content credential scanning, before/after preview, and content hashes; surfaced in dismissible chat review cards, with no workspace writes
-- [ ] Explicit approval, apply, backups, undo, and multi-file patch transactions
+- [x] Android-free patch apply/undo preflight: revalidate the live source fingerprint, unique whole-line anchor, line number, exact displayed diff, proposed fingerprint, credential safety, and backup integrity; refuse undo after external edits\n- [ ] Explicit approval UI, SAF write transaction, durable backups, undo UI, and multi-file patch transactions
 - [ ] Explicit approval for write/delete/command tools
 - [x] Root `.gitignore` filtering for workspace listing/search (ignore matcher tests); [ ] deeper context indexing with secret exclusion
 - [x] Validate provider tool-call envelopes against registered schemas (IDs, duplicate IDs, JSON object arguments, recursively validated nested objects/arrays, required fields, types, numeric/string/array bounds, bounded nesting/cardinality, and bounded argument size)
