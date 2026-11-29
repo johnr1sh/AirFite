@@ -78,6 +78,11 @@ object WorkspacePatchApplyPolicy {
         require(proposed.none { it == '\u0000' }) { "Patch result is not valid text." }
         SensitiveFileGuard.requireSafeContent(proposed)
 
+        val expectedDiff = buildDiffPreview(path.value, actualLine, anchor, proposal.after)
+        if (proposal.diffPreview != expectedDiff) {
+            throw SecurityException("Displayed diff does not match the patch content being approved.")
+        }
+
         val proposedHash = sha256(proposed)
         if (proposedHash != proposal.proposedSha256) {
             throw SecurityException("Patch result fingerprint does not match the reviewed preview.")
@@ -120,6 +125,21 @@ object WorkspacePatchApplyPolicy {
         }
         return backupContent
     }
+
+    private fun buildDiffPreview(path: String, lineNumber: Int, before: String, after: String): String =
+        buildString {
+            append("--- a/").append(path).append('\n')
+            append("+++ b/").append(path).append('\n')
+            append("@@ line ").append(lineNumber).append(" @@").append('\n')
+            before.removeSuffix("\n").split('\n').forEach {
+                append("- ").append(it.removeSuffix("\r")).append('\n')
+            }
+            if (after.isNotEmpty()) {
+                after.removeSuffix("\n").split('\n").forEach {
+                    append("+ ").append(it.removeSuffix("\r")).append('\n')
+                }
+            }
+        }
 
     fun sha256(content: String): String =
         MessageDigest.getInstance("SHA-256")
