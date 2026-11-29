@@ -91,6 +91,17 @@ class WorkspacePatchApplyPolicyTest {
     }
 
     @Test
+    fun rejectsDiffThatDoesNotMatchTheContentBeingApproved() {
+        val tampered = proposal().copy(
+            diffPreview = "--- a/src/Greeting.kt\n+++ b/src/Greeting.kt\n- harmless change\n+ dangerous change\n"
+        )
+
+        assertThrows(SecurityException::class.java) {
+            WorkspacePatchApplyPolicy.prepare(tampered, original)
+        }
+    }
+
+    @Test
     fun rejectsSensitiveTargetAndCredentialBearingSource() {
         val sensitivePath = proposal(path = ".env.production")
         assertThrows(SecurityException::class.java) {
