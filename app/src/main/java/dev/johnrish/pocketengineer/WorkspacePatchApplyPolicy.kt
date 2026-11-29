@@ -135,7 +135,7 @@ object WorkspacePatchApplyPolicy {
                 append("- ").append(it.removeSuffix("\r")).append('\n')
             }
             if (after.isNotEmpty()) {
-                after.removeSuffix("\n").split('\n").forEach {
+                after.removeSuffix("\n").split('\n').forEach {
                     append("+ ").append(it.removeSuffix("\r")).append('\n')
                 }
             }
