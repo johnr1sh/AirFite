@@ -60,7 +60,7 @@ Updated: 2026-11-29
 ## Milestone 3 — Safe agent editing
 - [ ] Planner/executor/reviewer cycle with bounded iterations
 - [x] Read-only, bounded single-file patch proposals with unique whole-line anchors, stale-source rejection, source and proposed-content credential scanning, before/after preview, and content hashes; surfaced in dismissible chat review cards, with no workspace writes
-- [x] Add Android-free apply/undo preflight policy that rechecks the live source hash, unique whole-line anchor, line number, proposed fingerprint, sensitive content, and undo conflict/integrity hashes; this is a safety gate only and does not yet write workspace files
+- [x] Add Android-free apply/undo preflight policy that rechecks the live source hash, unique whole-line anchor, line number, proposed fingerprint, exact displayed-diff consistency, sensitive content, and undo conflict/integrity hashes; this is a safety gate only and does not yet write workspace files
 - [ ] Explicit approval, apply, backups, undo, and multi-file patch transactions
 - [ ] Explicit approval for write/delete/command tools
 - [x] Root `.gitignore` filtering for workspace listing/search (ignore matcher tests); [ ] deeper context indexing with secret exclusion
