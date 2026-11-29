@@ -18,6 +18,19 @@ class WorkspacePatchApplyPolicyTest {
     ): WorkspacePatchProposal {
         val start = source.indexOf(before)
         val updated = if (start >= 0) source.replaceRange(start, start + before.length, after) else source
+        val diff = buildString {
+            append("--- a/").append(path).append('\n')
+            append("+++ b/").append(path).append('\n')
+            append("@@ line ").append(lineNumber).append(" @@").append('\n')
+            before.removeSuffix("\n").split('\n').forEach {
+                append("- ").append(it.removeSuffix("\r")).append('\n')
+            }
+            if (after.isNotEmpty()) {
+                after.removeSuffix("\n").split('\n').forEach {
+                    append("+ ").append(it.removeSuffix("\r")).append('\n')
+                }
+            }
+        }
         return WorkspacePatchProposal(
             id = "test-proposal",
             path = path,
@@ -25,7 +38,7 @@ class WorkspacePatchApplyPolicyTest {
             lineNumber = lineNumber,
             before = before,
             after = after,
-            diffPreview = "- old\n+ new\n",
+            diffPreview = diff,
             baseSha256 = WorkspacePatchApplyPolicy.sha256(source),
             proposedSha256 = WorkspacePatchApplyPolicy.sha256(updated)
         )
