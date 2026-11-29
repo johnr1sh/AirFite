@@ -133,14 +133,13 @@ class WorkspaceToolService(
         }
 
         val end = start + expected.length
-        val atLineEnd = end == current.length || current[end] == '\n' ||
-            (current[end] == '\r' && current.getOrNull(end + 1) == '\n')
-        if ((start > 0 && current[start - 1] != '\n') || !atLineEnd) {
+        if (!isLineStart(current, start) || !isLineEnd(current, end)) {
             throw IllegalArgumentException("Patch anchor must cover complete lines. Include the full line text.")
         }
-        if (end < current.length && expected.endsWith("\n") != replacement.endsWith("\n")) {
+        if (end < current.length && expected.endsWithLineTerminator() != replacement.endsWithLineTerminator()) {
             throw IllegalArgumentException("Patch must preserve the line ending before the following source line.")
         }
+        requireCompatibleLineEndings(current, start, end, expected, replacement)
 
         val proposed = current.replaceRange(start, end, replacement)
         if (proposed.length > MAX_PATCH_SOURCE_CHARS) {
@@ -148,14 +147,14 @@ class WorkspaceToolService(
         }
         SensitiveFileGuard.requireSafeContent(proposed)
 
-        val lineNumber = current.substring(0, start).count { it == '\n' } + 1
+        val lineNumber = lineNumberAt(current, start)
         val diffPreview = buildString {
             append("--- a/").append(path.value).append('\n')
             append("+++ b/").append(path.value).append('\n')
             append("@@ line ").append(lineNumber).append(" @@").append('\n')
-            expected.removeSuffix("\n").split('\n').forEach { append("- ").append(it.removeSuffix("\r")).append('\n') }
+            splitLines(expected).forEach { append("- ").append(it).append('\n') }
             if (replacement.isNotEmpty()) {
-                replacement.removeSuffix("\n").split('\n').forEach { append("+ ").append(it.removeSuffix("\r")).append('\n') }
+                splitLines(replacement).forEach { append("+ ").append(it).append('\n') }
             }
         }
         return WorkspaceToolResult.PatchProposal(
@@ -168,6 +167,146 @@ class WorkspaceToolService(
             baseSha256 = sha256(current),
             proposedSha256 = sha256(proposed)
         )
+    }
+
+
+    private fun isLineStart(value: String, offset: Int): Boolean =
+        offset == 0 || value[offset - 1] == '\n' ||
+            (value[offset - 1] == '\r' && value.getOrNull(offset) != '\n')
+
+    private fun isLineEnd(value: String, offset: Int): Boolean =
+        offset == value.length || value[offset] == '\r' ||
+            (value[offset] == '\n' && (offset == 0 || value[offset - 1] != '\r'))
+
+    private fun String.endsWithLineTerminator(): Boolean =
+        endsWith("\n") || endsWith("\r")
+
+    private fun lineNumberAt(value: String, offset: Int): Int {
+        var line = 1
+        var index = 0
+        while (index < offset) {
+            when (value[index]) {
+                '\r' -> {
+                    line++
+                    index += if (value.getOrNull(index + 1) == '\n' && index + 1 < offset) 2 else 1
+                }
+                '\n' -> {
+                    line++
+                    index++
+                }
+                else -> index++
+            }
+        }
+        return line
+    }
+
+    /**
+     * Prevent a patch from silently introducing mixed line endings. When the anchor contains no
+     * newline but the replacement adds lines, infer the style from the adjacent source boundaries.
+     * Mixed or conflicting local styles fail closed instead of guessing.
+     */
+    private fun requireCompatibleLineEndings(
+        current: String,
+        start: Int,
+        end: Int,
+        expected: String,
+        replacement: String
+    ) {
+        val replacementStyles = lineEndingKinds(replacement)
+        if (replacementStyles.isEmpty()) return
+
+        val anchorStyles = lineEndingKinds(expected)
+        val requiredStyle = when {
+            anchorStyles.size == 1 -> anchorStyles.single()
+            anchorStyles.size > 1 -> throw IllegalArgumentException(
+                "Patch anchor contains mixed line endings; select a smaller, consistent region."
+            )
+            else -> {
+                val before = lineEndingBefore(current, start)
+                val after = lineEndingAt(current, end)
+                if (before != null && after != null && before != after) {
+                    throw IllegalArgumentException(
+                        "Patch is next to conflicting line endings; select a smaller, consistent region."
+                    )
+                }
+                val sourceStyles = lineEndingKinds(current)
+                before ?: after ?: sourceStyles.singleOrNull()
+                    ?: if (sourceStyles.isEmpty()) "\n" else throw IllegalArgumentException(
+                        "Cannot safely infer a line-ending style for this replacement."
+                    )
+            }
+        }
+
+        if (replacementStyles != setOf(requiredStyle)) {
+            val label = when (requiredStyle) {
+                "\r\n" -> "CRLF"
+                "\r" -> "CR"
+                else -> "LF"
+            }
+            throw IllegalArgumentException("Replacement must preserve the source $label line-ending style.")
+        }
+    }
+
+    private fun lineEndingKinds(value: String): Set<String> {
+        val styles = linkedSetOf<String>()
+        var index = 0
+        while (index < value.length) {
+            when (value[index]) {
+                '\r' -> {
+                    if (value.getOrNull(index + 1) == '\n') {
+                        styles += "\r\n"
+                        index += 2
+                    } else {
+                        styles += "\r"
+                        index++
+                    }
+                }
+                '\n' -> {
+                    styles += "\n"
+                    index++
+                }
+                else -> index++
+            }
+        }
+        return styles
+    }
+
+    private fun lineEndingBefore(value: String, offset: Int): String? = when {
+        offset >= 2 && value[offset - 2] == '\r' && value[offset - 1] == '\n' -> "\r\n"
+        offset >= 1 && value[offset - 1] == '\n' -> "\n"
+        offset >= 1 && value[offset - 1] == '\r' -> "\r"
+        else -> null
+    }
+
+    private fun lineEndingAt(value: String, offset: Int): String? = when {
+        offset >= value.length -> null
+        value[offset] == '\r' && value.getOrNull(offset + 1) == '\n' -> "\r\n"
+        value[offset] == '\n' && (offset == 0 || value[offset - 1] != '\r') -> "\n"
+        value[offset] == '\r' -> "\r"
+        else -> null
+    }
+
+    private fun splitLines(value: String): List<String> {
+        val lines = mutableListOf<String>()
+        var start = 0
+        var index = 0
+        while (index < value.length) {
+            when (value[index]) {
+                '\r' -> {
+                    lines += value.substring(start, index)
+                    index += if (value.getOrNull(index + 1) == '\n') 2 else 1
+                    start = index
+                }
+                '\n' -> {
+                    lines += value.substring(start, index)
+                    index++
+                    start = index
+                }
+                else -> index++
+            }
+        }
+        if (start < value.length || lines.isEmpty()) lines += value.substring(start)
+        return lines
     }
 
     private fun parseSafePath(raw: String): WorkspacePath {

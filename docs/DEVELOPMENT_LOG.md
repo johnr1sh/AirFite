@@ -6,6 +6,13 @@
 - Security review found that a patch removing a credential could still reveal the old value in its before-snippet and diff. The proposal service now enforces the source-size cap before scanning and rejects secret-bearing source before constructing the preview; the chat presentation model independently scans before/after/diff text. Regression tests cover both boundaries and the size-check ordering.
 - Added JVM tests for valid proposal parsing, stable identity, applied/unrecognized results, unsafe/sensitive paths, invalid hashes, no-op changes, invalid line numbers, and size limits.
 
+## 2026-11-29 (preserve workspace patch line endings)
+- Fixed a patch-preview edge case where a multi-line replacement could silently introduce a different newline convention while the displayed diff hid the terminator change.
+- Detect LF, CRLF, and CR independently; infer the required style from the exact anchor or adjacent source boundaries. Reject mixed/conflicting local styles rather than guessing.
+- Whole-line boundary checks, line numbering, and diff rendering now recognize all three newline forms.
+- Added regression coverage for rejecting LF inside CRLF files, preserving CRLF and CR-only replacements, and refusing ambiguous mixed-ending boundaries.
+- No file-write capability was introduced; patch generation remains read-only.
+
 ## 2026-11-28 (bounded foreground chat retries)
 - Added two bounded foreground retries for connection failures before response headers, plus transient HTTP 408, 425, 429, and 5xx responses.
 - Captured `Retry-After` response headers and support both non-negative seconds and RFC 1123 HTTP dates. Automatic waits are capped at 30 seconds; longer provider-directed waits are surfaced instead of retrying earlier than requested.

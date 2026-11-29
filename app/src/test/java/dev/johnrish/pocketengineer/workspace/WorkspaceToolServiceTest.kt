@@ -207,6 +207,105 @@ class WorkspaceToolServiceTest {
         assertEquals(original, source.contentsForTest("src/Main.kt"))
     }
 
+
+    @Test
+    fun rejectsMixedLfReplacementInCrLfWorkspace() {
+        val original = "first\r\nsecond\r\nthird\r\n"
+        val service = WorkspaceToolService(
+            FakeDataSource(contents = mapOf("src/Main.kt" to original))
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            service.execute(
+                WorkspaceToolService.PROPOSE_PATCH,
+                mapOf(
+                    "path" to "src/Main.kt",
+                    "expectedText" to "second",
+                    "replacementText" to "changedA\nchangedB",
+                    "rationale" to "Split the line."
+                )
+            )
+        }
+    }
+
+    @Test
+    fun preservesCrLfForMultilineReplacement() {
+        val original = "first\r\nsecond\r\nthird\r\n"
+        val replacement = "changedA\r\nchangedB"
+        val service = WorkspaceToolService(
+            FakeDataSource(contents = mapOf("src/Main.kt" to original))
+        )
+
+        val result = service.execute(
+            WorkspaceToolService.PROPOSE_PATCH,
+            mapOf(
+                "path" to "src/Main.kt",
+                "expectedText" to "second",
+                "replacementText" to replacement,
+                "rationale" to "Split the line."
+            )
+        ) as WorkspaceToolResult.PatchProposal
+
+        assertEquals(replacement, result.after)
+        assertEquals(sha256(original), result.baseSha256)
+        assertEquals(
+            sha256("first\r\nchangedA\r\nchangedB\r\nthird\r\n"),
+            result.proposedSha256
+        )
+    }
+
+    @Test
+    fun preservesCrOnlyForMultilineReplacement() {
+        val original = "first\rsecond\rthird\r"
+        val replacement = "changedA\rchangedB"
+        val service = WorkspaceToolService(
+            FakeDataSource(contents = mapOf("src/Main.kt" to original))
+        )
+
+        val result = service.execute(
+            WorkspaceToolService.PROPOSE_PATCH,
+            mapOf(
+                "path" to "src/Main.kt",
+                "expectedText" to "second",
+                "replacementText" to replacement,
+                "rationale" to "Split the line."
+            )
+        ) as WorkspaceToolResult.PatchProposal
+
+        assertEquals(2, result.lineNumber)
+        assertEquals(replacement, result.after)
+        assertTrue(result.diffPreview.contains("+ changedA\n+ changedB"))
+        assertEquals(
+            sha256("first\rchangedA\rchangedB\rthird\r"),
+            result.proposedSha256
+        )
+    }
+
+    @Test
+    fun rejectsMultilineReplacementWhenAdjacentLineEndingsConflict() {
+        val original = "first\r\nsecond\nthird\r\n"
+        val service = WorkspaceToolService(
+            FakeDataSource(contents = mapOf("src/Main.kt" to original))
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            service.execute(
+                WorkspaceToolService.PROPOSE_PATCH,
+                mapOf(
+                    "path" to "src/Main.kt",
+                    "expectedText" to "second",
+                    "replacementText" to "changedA\r\nchangedB",
+                    "rationale" to "Split the line."
+                )
+            )
+        }
+    }
+
+    private fun sha256(value: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+
     @Test
     fun rejectsStaleAmbiguousAndPartialLinePatchAnchors() {
         val source = FakeDataSource(contents = mapOf("src/Main.kt" to "first\nsecond\n"))
