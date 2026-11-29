@@ -181,3 +181,11 @@ Newest first.
 - Added `workspace/WorkspacePath` (relative-path validation) used by `workspace.read_file`.
 - Added `agent/ConnectionSession` (state machine where `CONNECTED` requires a completed handshake with peer identity) and `agent/ToolPolicy` (deny-by-default capability gate).
 - Verification: the Android-free sources and their 50 JUnit tests were compiled with Kotlin 2.0.21 and run on the JVM locally. The Android build, lint and instrumented behavior were not run locally (no Android SDK or Maven access in this environment); they are covered only by the GitHub Actions workflow.
+
+## 2026-11-29 (patch apply and undo preflight)
+- Added an Android-free, read-only preflight policy that binds a future apply to the fresh source SHA-256, canonical workspace path, unique whole-line anchor, exact line number, exact canonical diff preview, compatible LF/CRLF/CR line endings, and proposed-content SHA-256.
+- Added fail-closed checks for oversized and NUL-containing text, sensitive paths, recognized credentials, stale or ambiguous anchors, tampered previews, and mismatched proposed fingerprints.
+- Added undo preflight that verifies the current file still equals the recorded applied version and the preserved backup still equals the original fingerprint; external edits or backup corruption stop restoration.
+- Added ten JVM regression tests covering valid preparation, stale and ambiguous source, partial-line and line-number mismatch, tampered diff/hash, CRLF/CR preservation, binary/credential rejection, unsafe paths, and undo integrity.
+- This remains a policy boundary only. Workspace tools are still read-only; there is no Apply UI, SAF writer, durable backup storage, or undo UI.
+- CI verification for the implementation is pending on the exact main commit. No local Android build is claimed.
