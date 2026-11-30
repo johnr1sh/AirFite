@@ -77,6 +77,7 @@ Updated: 2026-11-30
 - [ ] Agent connection dashboard, permissions, audit log, revocation
 
 ## Milestone 5 — Engineering workflows
+- [ ] Enforce warning-free Kotlin compilation with `allWarningsAsErrors`; resolve compiler warnings instead of suppressing them
 - [ ] Upgrade to Gradle 9 only alongside an Android Gradle Plugin release that explicitly supports it
 - [ ] Git status/diff/branch awareness
 - [ ] Supported test/build execution with explicit sandbox limits

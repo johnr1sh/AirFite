@@ -1,3 +1,12 @@
+## 2026-11-30 (remove Kotlin compiler warnings and enforce clean compilation)
+- Inspected the latest successful main CI run #373 and its complete Gradle output. It exposed two Kotlin compiler warnings: an unnecessary non-null assertion in the streamed JSON fallback and a non-public constructor on a data class whose generated `copy()` method had wider visibility.
+- Removed the unnecessary assertion after the existing null check.
+- Applied Kotlin's `@ConsistentCopyVisibility` to the internal-constructor patch plan so its generated `copy()` visibility follows the constructor instead of exposing a wider construction path.
+- Enabled `allWarningsAsErrors` for Android Kotlin compilations so future Kotlin warnings fail CI and are fixed at source rather than hidden.
+- Kept the Gradle 8.14.8 setup-action lifecycle notice distinct: it is an informational version notice, not a Kotlin compiler warning, and the current AGP/Kotlin compatibility baseline remains unchanged.
+- Research: Kotlin's official [Consistency Copy Visibility API](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-consistent-copy-visibility/) recommends matching generated copy visibility to a non-public constructor; the [Kotlin Gradle compiler options guide](https://kotlinlang.org/docs/gradle-compiler-options.html) documents `allWarningsAsErrors`.
+- Validation: the previous main run #373 passed all unit tests, lint, and APK assembly but emitted the two compiler warnings above. This commit's CI must confirm warning-free compilation and all build tasks before this milestone is marked complete.
+
 ## 2026-11-30 (fix whole-line patch boundary handling)
 - Investigated the failing main-branch CI run [#46227938249](https://github.com/johnr1sh/AirFite/actions/runs/46227938249): 166 tests ran and four patch-policy tests failed before reaching their intended assertions.
 - Root cause: the whole-line end-boundary check accepted an offset positioned on a line terminator, but rejected the equally valid offset immediately after a trailing LF/CRLF/CR already included in the patch anchor. Patch proposals commonly include the terminator, so valid apply preflight was incorrectly rejected; tamper and undo tests consequently failed at setup.

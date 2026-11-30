@@ -11,6 +11,7 @@ import java.security.MessageDigest
  * A future SAF adapter must resolve the exact user-granted document, read it again, call [prepare],
  * durably preserve the returned original content, and only then perform a provider-specific write.
  */
+@ConsistentCopyVisibility
 data class WorkspacePatchApplyPlan internal constructor(
     val path: String,
     val originalContent: String,

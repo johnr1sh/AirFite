@@ -756,7 +756,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             return if (rawBody != null) {
-                JSONObject(rawBody!!).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+                JSONObject(rawBody).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
                     ?: throw IllegalStateException("Provider returned an unsupported response.")
             } else {
                 accumulator.toAssistantMessage()
