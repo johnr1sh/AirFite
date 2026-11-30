@@ -106,6 +106,38 @@ class WorkspacePatchApplyPolicyTest {
     }
 
     @Test
+    fun acceptsWholeLineAnchorsThatIncludeTheirTrailingTerminator() {
+        val source = "first()\\nsecond()\\nthird()"
+        val reviewed = proposal(
+            source = source,
+            before = "second()\\n",
+            after = "updated()\\n",
+            lineNumber = 2
+        )
+
+        assertEquals(
+            "first()\\nupdated()\\nthird()",
+            WorkspacePatchApplyPolicy.prepare(reviewed, source).proposedContent
+        )
+    }
+
+    @Test
+    fun acceptsTheFinalWholeLineWhenTheFileHasNoTrailingTerminator() {
+        val source = "first()\\nsecond()"
+        val reviewed = proposal(
+            source = source,
+            before = "second()",
+            after = "updated()",
+            lineNumber = 2
+        )
+
+        assertEquals(
+            "first()\\nupdated()",
+            WorkspacePatchApplyPolicy.prepare(reviewed, source).proposedContent
+        )
+    }
+
+    @Test
     fun preservesCrLfAndCrOnlySourceWhenPreparingTheReplacement() {
         val crlfSource = "first\r\nsecond()\r\n"
         val crlf = proposal(

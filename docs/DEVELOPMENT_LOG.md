@@ -1,3 +1,11 @@
+## 2026-11-30 (fix whole-line patch boundary handling)
+- Investigated the failing main-branch CI run [#46227938249](https://github.com/johnr1sh/AirFite/actions/runs/46227938249): 166 tests ran and four patch-policy tests failed before reaching their intended assertions.
+- Root cause: the whole-line end-boundary check accepted an offset positioned on a line terminator, but rejected the equally valid offset immediately after a trailing LF/CRLF/CR already included in the patch anchor. Patch proposals commonly include the terminator, so valid apply preflight was incorrectly rejected; tamper and undo tests consequently failed at setup.
+- Updated the boundary check to accept offsets immediately after LF and CR-only terminators while continuing to reject the invalid position between CR and LF in a CRLF sequence.
+- Added regression tests for a middle-line anchor that includes its trailing LF and a final line with no trailing terminator. Existing CRLF and CR-only replacement tests continue to cover those newline styles.
+- No workspace writer, Apply UI, backup store, or Undo UI was added. File access remains read-only.
+- Validation: the failing workflow is the source of this fix; a new main-branch CI run will verify all unit tests, lint, and debug APK assembly. Do not treat the previous failed run as a successful build.
+
 ## 2026-11-28 (surface read-only patch proposals in chat)
 - Added a bounded proposal presentation model that accepts only explicit `proposal_only` results with `applied=false`, a valid workspace-relative path, a non-sensitive target, non-no-op snippets, positive line number, bounded rationale/diff text, and distinct SHA-256 fingerprints.
 - Captured validated proposal results from the agent tool loop and surfaced up to five session-only, dismissible review cards in Chat. Cards show the target, rationale, starting line, bounded diff preview, and source/proposed fingerprints; users can copy the diff.

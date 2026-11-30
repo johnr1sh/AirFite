@@ -159,9 +159,20 @@ object WorkspacePatchApplyPolicy {
         offset == 0 || value[offset - 1] == '\n' ||
             (value[offset - 1] == '\r' && value.getOrNull(offset) != '\n')
 
-    private fun isLineEnd(value: String, offset: Int): Boolean =
-        offset == value.length || value[offset] == '\r' ||
-            (value[offset] == '\n' && (offset == 0 || value[offset - 1] != '\r'))
+    private fun isLineEnd(value: String, offset: Int): Boolean {
+        if (offset == value.length || value[offset] == '\r') return true
+        if (value[offset] == '\n') {
+            // The offset may point at the terminator or immediately after a previous LF.
+            // Do not accept the position between CR and LF as a complete line boundary.
+            return offset == 0 || value[offset - 1] != '\r'
+        }
+        // Patch anchors commonly include their trailing newline. In that case the end offset
+        // is already at the next line's first character rather than at the terminator itself.
+        return offset > 0 && (
+            value[offset - 1] == '\n' ||
+                (value[offset - 1] == '\r' && value[offset] != '\n')
+            )
+    }
 
     private fun String.endsWithLineTerminator(): Boolean = endsWith("\n") || endsWith("\r")
 
