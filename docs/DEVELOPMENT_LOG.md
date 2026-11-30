@@ -1,3 +1,10 @@
+## 2026-11-30 (reject malformed UTF-8 in workspace reads)
+- Added a shared strict UTF-8 decoder that reports malformed, overlong, surrogate, and incomplete byte sequences instead of silently replacing them with U+FFFD.
+- Routed SAF file previews, agent-readable workspace files, bounded search reads, and root `.gitignore` parsing through the strict decoder. Invalid text files are rejected; a malformed root `.gitignore` falls back to no parsed ignore rules rather than being interpreted from replacement characters.
+- This preserves source fidelity for future patch application: a displayed source snapshot and its SHA-256 must represent the actual bytes' valid UTF-8 text, not a lossy decoder transformation.
+- Added JVM tests for ASCII/multibyte round trips, empty files, malformed continuation bytes, overlong encodings, encoded surrogates, and incomplete final sequences.
+- Validation baseline: the immediately preceding main commit `2b692b1bd7f78410bca63fb6727f2a1ff51d4127` passed the complete GitHub Actions job, including unit tests, lint, and debug APK assembly (run [#375](https://github.com/johnr1sh/AirFite/actions/runs/46338390885)). The new commit requires its own CI run; no local Android SDK/Gradle build is available in this environment.
+
 ## 2026-11-30 (fix callback parameter warning surfaced by warnings-as-errors)
 - The first CI run with Kotlin `allWarningsAsErrors` correctly failed instead of allowing a warning through.
 - Its only reported compiler warning was a parameter-name mismatch in the OkHttp `Callback.onFailure` override: the implementation used `error`, while the supertype names that parameter `e`. Renamed the override parameter to match the interface and retained identical exception propagation.
