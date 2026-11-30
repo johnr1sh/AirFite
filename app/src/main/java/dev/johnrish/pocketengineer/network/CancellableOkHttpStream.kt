@@ -55,8 +55,8 @@ fun Call.Factory.executeCancellableStream(
         }
 
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, error: IOException) {
-                producer.close(error)
+            override fun onFailure(call: Call, e: IOException) {
+                producer.close(e)
             }
 
             override fun onResponse(call: Call, response: Response) {

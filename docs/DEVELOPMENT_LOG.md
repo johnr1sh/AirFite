@@ -1,3 +1,9 @@
+## 2026-11-30 (fix callback parameter warning surfaced by warnings-as-errors)
+- The first CI run with Kotlin `allWarningsAsErrors` correctly failed instead of allowing a warning through.
+- Its only reported compiler warning was a parameter-name mismatch in the OkHttp `Callback.onFailure` override: the implementation used `error`, while the supertype names that parameter `e`. Renamed the override parameter to match the interface and retained identical exception propagation.
+- The previous two warnings in `ChatViewModel.kt` and `WorkspacePatchApplyPolicy.kt` were eliminated by the same run; compilation advanced until this remaining warning was promoted to an error.
+- Validation: a new main CI run is required to confirm the complete Kotlin source and test compilations are warning-free, then lint and APK assembly.
+
 ## 2026-11-30 (remove Kotlin compiler warnings and enforce clean compilation)
 - Inspected the latest successful main CI run #373 and its complete Gradle output. It exposed two Kotlin compiler warnings: an unnecessary non-null assertion in the streamed JSON fallback and a non-public constructor on a data class whose generated `copy()` method had wider visibility.
 - Removed the unnecessary assertion after the existing null check.
