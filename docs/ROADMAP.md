@@ -62,7 +62,8 @@ Updated: 2026-11-30
 - [ ] Planner/executor/reviewer cycle with bounded iterations
 - [x] Read-only, bounded single-file patch proposals with unique whole-line anchors, stale-source rejection, source and proposed-content credential scanning, before/after preview, and content hashes; surfaced in dismissible chat review cards, with no workspace writes
 - [x] Android-free patch apply/undo preflight: revalidate the live source fingerprint, unique whole-line anchor, line number, exact displayed diff, proposed fingerprint, credential safety, and backup integrity; refuse undo after external edits
-- [x] Accept whole-line patch anchors that include their trailing LF, CRLF, or CR terminator while rejecting the invalid midpoint inside CRLF; cover trailing-newline and no-final-newline cases with JVM tests\n- [ ] Explicit approval UI, SAF write transaction, durable backups, undo UI, and multi-file patch transactions
+- [x] Accept whole-line patch anchors that include their trailing LF, CRLF, or CR terminator while rejecting the invalid midpoint inside CRLF; cover trailing-newline and no-final-newline cases with JVM tests
+- [ ] Explicit approval UI, SAF write transaction, durable backups, undo UI, and multi-file patch transactions
 - [ ] Explicit approval for write/delete/command tools
 - [x] Root `.gitignore` filtering for workspace listing/search (ignore matcher tests); [ ] deeper context indexing with secret exclusion
 - [x] Validate provider tool-call envelopes against registered schemas (IDs, duplicate IDs, JSON object arguments, recursively validated nested objects/arrays, required fields, types, numeric/string/array bounds, bounded nesting/cardinality, and bounded argument size)
@@ -78,7 +79,7 @@ Updated: 2026-11-30
 - [ ] Agent connection dashboard, permissions, audit log, revocation
 
 ## Milestone 5 — Engineering workflows
-- [ ] Enforce warning-free Kotlin compilation with `allWarningsAsErrors`; resolve compiler warnings instead of suppressing them
+- [x] Enforce warning-free Kotlin compilation with `allWarningsAsErrors`; resolve compiler warnings instead of suppressing them
 - [ ] Upgrade to Gradle 9 only alongside an Android Gradle Plugin release that explicitly supports it
 - [ ] Git status/diff/branch awareness
 - [ ] Supported test/build execution with explicit sandbox limits
