@@ -4,7 +4,7 @@
 - Updated the boundary check to accept offsets immediately after LF and CR-only terminators while continuing to reject the invalid position between CR and LF in a CRLF sequence.
 - Added regression tests for a middle-line anchor that includes its trailing LF and a final line with no trailing terminator. Existing CRLF and CR-only replacement tests continue to cover those newline styles.
 - No workspace writer, Apply UI, backup store, or Undo UI was added. File access remains read-only.
-- Validation: the failing workflow is the source of this fix; a new main-branch CI run will verify all unit tests, lint, and debug APK assembly. Do not treat the previous failed run as a successful build.
+- Validation: main CI run [#46332981668](https://github.com/johnr1sh/AirFite/actions/runs/46332981668) confirmed the four original patch-policy failures were resolved, but two newly added regression fixtures initially encoded a literal backslash-plus-`n` instead of an actual Kotlin newline escape. Corrected the fixtures to exercise real LF boundaries; a follow-up CI run must verify all unit tests, lint, and debug APK assembly. The failed run is not a successful build.
 
 ## 2026-11-28 (surface read-only patch proposals in chat)
 - Added a bounded proposal presentation model that accepts only explicit `proposal_only` results with `applied=false`, a valid workspace-relative path, a non-sensitive target, non-no-op snippets, positive line number, bounded rationale/diff text, and distinct SHA-256 fingerprints.
