@@ -7,6 +7,7 @@ import dev.johnrish.pocketengineer.workspace.WorkspacePath
 import dev.johnrish.pocketengineer.workspace.WorkspaceIgnoreRules
 import dev.johnrish.pocketengineer.workspace.SensitiveFileGuard
 import dev.johnrish.pocketengineer.workspace.WorkspaceSearchBudget
+import dev.johnrish.pocketengineer.workspace.StrictUtf8
 import dev.johnrish.pocketengineer.workspace.WorkspaceToolDataSource
 import dev.johnrish.pocketengineer.workspace.WorkspaceToolEntry
 import dev.johnrish.pocketengineer.workspace.WorkspaceToolResult
@@ -98,7 +99,7 @@ class WorkspaceTools(private val context: Context, private val treeUri: Uri) {
                 }
                 val bytes = output.toByteArray()
                 if (bytes.any { it == 0.toByte() }) return WorkspaceIgnoreRules.EMPTY
-                WorkspaceIgnoreRules.parse(bytes.toString(Charsets.UTF_8))
+                WorkspaceIgnoreRules.parse(StrictUtf8.decode(bytes))
             } ?: WorkspaceIgnoreRules.EMPTY
         }.getOrDefault(WorkspaceIgnoreRules.EMPTY)
     }
@@ -150,7 +151,7 @@ class WorkspaceTools(private val context: Context, private val treeUri: Uri) {
             }
             val bytes = output.toByteArray()
             if (bytes.any { it == 0.toByte() }) throw IllegalArgumentException("Binary files cannot be previewed as text.")
-            return TextReadResult(bytes.toString(Charsets.UTF_8), bytes.size)
+            return TextReadResult(StrictUtf8.decode(bytes), bytes.size)
         }
         throw IllegalStateException("Unable to open file.")
     }
